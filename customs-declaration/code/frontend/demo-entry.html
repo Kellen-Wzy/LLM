@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>报关单智能录入</title>
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<style>
+:root {
+  --bg: #0b0f19;
+  --bg2: #111827;
+  --card: #161d2f;
+  --border: rgba(99,179,237,0.12);
+  --cyan: #22d3ee;
+  --green: #34d399;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #475569;
+  --radius: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'PingFang SC','Microsoft YaHei',system-ui,sans-serif; background:var(--bg); color:var(--text); }
+
+/* ===== 顶栏 ===== */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 32px; background:var(--bg2);
+  border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100;
+}
+.topbar h1 { font-size:20px; font-weight:700; }
+.topbar h1 span { color:var(--cyan); }
+.topbar-actions { display:flex; gap:10px; }
+
+.btn {
+  padding:8px 18px; border:none; border-radius:6px; font-size:13px;
+  cursor:pointer; font-weight:500; transition:all .2s;
+}
+.btn-cyan { background:rgba(34,211,238,0.12); color:var(--cyan); border:1px solid rgba(34,211,238,0.3); }
+.btn-cyan:hover { background:rgba(34,211,238,0.22); }
+.btn-green { background:rgba(52,211,153,0.12); color:var(--green); border:1px solid rgba(52,211,153,0.3); }
+.btn-green:hover { background:rgba(52,211,153,0.22); }
+.btn-red { background:rgba(248,113,113,0.12); color:var(--red); border:1px solid rgba(248,113,113,0.3); }
+.btn-red:hover { background:rgba(248,113,113,0.22); }
+.btn-primary { background:var(--cyan); color:#0b0f19; font-weight:600; }
+.btn-primary:hover { opacity:.85; }
+
+/* ===== 布局 ===== */
+.container { max-width:1400px; margin:0 auto; padding:24px 32px; }
+.section { margin-bottom:20px; }
+.section-title {
+  font-size:15px; font-weight:600; margin-bottom:14px;
+  display:flex; align-items:center; gap:8px;
+}
+.section-title .dot { width:8px; height:8px; border-radius:50%; background:var(--cyan); }
+
+/* ===== 录入表 ===== */
+.entry-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:12px; background:var(--card); padding:18px; border-radius:var(--radius);
+  border:1px solid var(--border);
+}
+.field { display:flex; flex-direction:column; gap:4px; }
+.field label { font-size:11px; color:var(--text2); font-weight:500; }
+.field input, .field select {
+  background:rgba(34,211,238,0.04); border:1px solid var(--border);
+  border-radius:6px; padding:7px 10px; color:var(--text); font-size:13px;
+  outline:none; transition:border-color .2s;
+}
+.field input:focus, .field select:focus { border-color:var(--cyan); }
+.field select { cursor:pointer; }
+.field select option { background:var(--bg2); color:var(--text); }
+
+.field-hint {
+  font-size:10px; color:var(--yellow); margin-top:1px;
+  display:flex; align-items:center; gap:3px;
+}
+
+/* ===== 商品列表 ===== */
+.items-table {
+  width:100%; border-collapse:collapse; background:var(--card);
+  border-radius:var(--radius); overflow:hidden; border:1px solid var(--border);
+}
+.items-table th {
+  background:rgba(34,211,238,0.06); padding:10px 12px; text-align:left;
+  font-size:12px; color:var(--text2); font-weight:600; white-space:nowrap;
+  border-bottom:1px solid var(--border);
+}
+.items-table td {
+  padding:8px 12px; border-bottom:1px solid rgba(99,179,237,0.06);
+  font-size:13px;
+}
+.items-table tr:last-child td { border-bottom:none; }
+.items-table tr:hover td { background:rgba(34,211,238,0.03); }
+.items-table .editable {
+  background:transparent; border:1px solid transparent; border-radius:4px;
+  padding:4px 8px; color:var(--text); font-size:13px; width:100%;
+  outline:none; transition:border-color .2s;
+}
+.items-table .editable:focus { border-color:var(--cyan); background:rgba(34,211,238,0.04); }
+.items-table .mono { font-family:'SF Mono',Consolas,monospace; }
+.tag {
+  display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px;
+  background:rgba(34,211,238,0.1); color:var(--cyan); white-space:nowrap;
+}
+.tag-warn { background:rgba(251,191,36,0.12); color:var(--yellow); }
+.tag-ok { background:rgba(52,211,153,0.1); color:var(--green); }
+.tag-err { background:rgba(248,113,113,0.1); color:var(--red); }
+
+/* ===== 核对面板 ===== */
+.verify-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:14px;
+}
+.verify-card {
+  background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px;
+}
+.verify-card h4 { font-size:13px; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.verify-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:6px 0; font-size:12px; border-bottom:1px solid rgba(99,179,237,0.05);
+}
+.verify-row:last-child { border-bottom:none; }
+.verify-label { color:var(--text2); }
+.verify-input {
+  background:rgba(34,211,238,0.04); border:1px solid var(--border);
+  border-radius:4px; padding:3px 8px; color:var(--text); font-size:12px;
+  width:120px; text-align:right; outline:none;
+}
+.verify-input:focus { border-color:var(--cyan); }
+
+/* ===== 汇总面板 ===== */
+.summary-bar {
+  display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px;
+}
+.summary-stat {
+  background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+  padding:14px 20px; min-width:140px;
+}
+.summary-stat .num { font-size:22px; font-weight:700; color:var(--cyan); }
+.summary-stat .lbl { font-size:11px; color:var(--text2); margin-top:2px; }
+
+/* ===== 导出预览 ===== */
+.export-preview {
+  background:#0d1117; border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px; font-family:'SF Mono',Consolas,monospace; font-size:12px;
+  color:var(--green); white-space:pre-wrap; word-break:break-all;
+  max-height:300px; overflow-y:auto; line-height:1.8;
+}
+
+.toast {
+  position:fixed; top:20px; right:20px; padding:10px 20px;
+  border-radius:6px; font-size:13px; z-index:2000; animation:slideIn .3s;
+}
+.toast-ok { background:rgba(52,211,153,0.2); color:var(--green); border:1px solid rgba(52,211,153,0.3); }
+.toast-err { background:rgba(248,113,113,0.2); color:var(--red); border:1px solid rgba(248,113,113,0.3); }
+@keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+
+.empty { text-align:center; padding:40px; color:var(--text3); font-size:14px; }
+.del-btn {
+  background:none; border:none; color:var(--text3); cursor:pointer;
+  font-size:16px; padding:2px 6px; border-radius:4px;
+}
+.del-btn:hover { color:var(--red); background:rgba(248,113,113,0.1); }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 顶栏 -->
+  <div class="topbar">
+    <h1>报关单<span>智能录入</span></h1>
+    <div class="topbar-actions">
+      <button class="btn btn-cyan" @click="exportText" :disabled="!items.length">导出申报文本</button>
+      <button class="btn btn-green" @click="exportJSON" :disabled="!items.length">导出JSON</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- 1. 商品录入 -->
+    <div class="section">
+      <div class="section-title"><div class="dot"></div>商品信息录入</div>
+      <div class="entry-grid">
+        <div class="field">
+          <label>商品名称（简称）</label>
+          <input v-model="form.name" placeholder="如：电壶、塑花、五金件" @input="autoResolve">
+          <div class="field-hint" v-if="form.resolved">→ 标准品名：<b style="color:var(--green)">{{ form.resolved }}</b></div>
+        </div>
+        <div class="field">
+          <label>规格型号</label>
+          <input v-model="form.spec" placeholder="如：304不锈钢 1.5L">
+        </div>
+        <div class="field">
+          <label>数量</label>
+          <input v-model.number="form.qty" type="number" placeholder="0">
+        </div>
+        <div class="field">
+          <label>单位</label>
+          <select v-model="form.unit">
+            <option value="">请选择</option>
+            <option v-for="u in unitList" :value="u">{{ u }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>HS编码（可只填后4位）</label>
+          <input v-model="form.hsInput" placeholder="如：6110 或 8516100000" @input="autoFillHS">
+          <div class="field-hint" v-if="form.hsFull">→ 完整编码：<b style="color:var(--green)">{{ form.hsFull }}</b></div>
+        </div>
+        <div class="field">
+          <label>原产地</label>
+          <select v-model="form.origin">
+            <option value="">请选择</option>
+            <option v-for="o in originList" :value="o.code">{{ o.label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>币制</label>
+          <select v-model="form.currency" @change="calcTotal">
+            <option value="">请选择</option>
+            <option v-for="c in currencyList" :value="c.code">{{ c.label }} ({{ c.code }}/{{ c.num }})</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>成交方式</label>
+          <select v-model="form.incoterm">
+            <option value="">请选择</option>
+            <option v-for="t in incotermList" :value="t.code">{{ t.code }} — {{ t.label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>运输方式</label>
+          <select v-model="form.transport">
+            <option value="">请选择</option>
+            <option v-for="t in transportList" :value="t.code">{{ t.label }} ({{ t.code }})</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>单价</label>
+          <input v-model.number="form.price" type="number" step="0.01" placeholder="0.00" @input="calcTotal">
+        </div>
+        <div class="field">
+          <label>总价（自动计算）</label>
+          <input :value="form.total" readonly style="background:rgba(52,211,153,0.06);color:var(--green);">
+        </div>
+        <div class="field" style="align-self:end;">
+          <button class="btn btn-primary" style="width:100%;" @click="addItem" :disabled="!form.name">+ 添加商品</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 已录入商品表 -->
+    <div class="section" v-if="items.length">
+      <div class="section-title"><div class="dot"></div>已录入商品（{{ items.length }} 项）</div>
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>简称</th>
+            <th>标准品名</th>
+            <th>规格</th>
+            <th>数量</th>
+            <th>HS编码</th>
+            <th>原产地</th>
+            <th>币制</th>
+            <th>成交方式</th>
+            <th>运输</th>
+            <th>单价</th>
+            <th>总价</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(it,i) in items" :key="i">
+            <td>{{ i+1 }}</td>
+            <td>{{ it.name }}</td>
+            <td><span class="tag-ok tag" v-if="it.resolved">{{ it.resolved }}</span><span v-else style="color:var(--text3)">—</span></td>
+            <td><input class="editable" v-model="it.spec"></td>
+            <td><input class="editable" v-model.number="it.qty" style="width:60px;" type="number"></td>
+            <td class="mono"><input class="editable" v-model="it.hsFull" style="width:110px;"></td>
+            <td>{{ originLabel(it.origin) }}</td>
+            <td>{{ it.currency }}</td>
+            <td>{{ it.incoterm }}</td>
+            <td>{{ it.transport }}</td>
+            <td class="mono">{{ it.price }}</td>
+            <td class="mono" style="color:var(--green)">{{ it.total }}</td>
+            <td><button class="del-btn" @click="removeItem(i)">&times;</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 3. 数据核对 -->
+    <div class="section" v-if="items.length">
+      <div class="section-title"><div class="dot"></div>单据交叉核对</div>
+      <div class="verify-grid">
+        <div class="verify-card">
+          <h4><span style="color:var(--yellow)">&#9888;</span> 发票金额核对</h4>
+          <div class="verify-row">
+            <span class="verify-label">系统汇总金额</span>
+            <span class="mono" style="color:var(--cyan)">{{ sumTotal }}</span>
+          </div>
+          <div class="verify-row">
+            <span class="verify-label">客户发票金额</span>
+            <input class="verify-input" v-model.number="verify.invoice" type="number" placeholder="输入发票金额">
+          </div>
+          <div class="verify-row">
+            <span class="verify-label">差异</span>
+            <span :class="invoiceDiff === 0 ? 'tag-ok tag' : 'tag-err tag'">
+              {{ invoiceDiff === 0 ? '一致' : invoiceDiff.toFixed(2) }}
+            </span>
+          </div>
+        </div>
+        <div class="verify-card">
+          <h4><span style="color:var(--yellow)">&#9888;</span> 装箱单数量核对</h4>
+          <div class="verify-row">
+            <span class="verify-label">系统汇总数量</span>
+            <span class="mono" style="color:var(--cyan)">{{ sumQty }}</span>
+          </div>
+          <div class="verify-row">
+            <span class="verify-label">装箱单数量</span>
+            <input class="verify-input" v-model.number="verify.packing" type="number" placeholder="输入装箱数量">
+          </div>
+          <div class="verify-row">
+            <span class="verify-label">差异</span>
+            <span :class="packingDiff === 0 ? 'tag-ok tag' : 'tag-err tag'">
+              {{ packingDiff === 0 ? '一致' : packingDiff.toFixed(0) }}
+            </span>
+          </div>
+        </div>
+        <div class="verify-card">
+          <h4><span style="color:var(--yellow)">&#9888;</span> 合同条款核对</h4>
+          <div class="verify-row">
+            <span class="verify-label">报关单成交方式</span>
+            <span class="tag">{{ items[0]?.incoterm || '—' }}</span>
+          </div>
+          <div class="verify-row">
+            <span class="verify-label">合同成交条款</span>
+            <select class="verify-input" v-model="verify.contract" style="text-align:left;width:140px;">
+              <option value="">请选择</option>
+              <option v-for="t in incotermList" :value="t.code">{{ t.code }}</option>
+            </select>
+          </div>
+          <div class="verify-row">
+            <span class="verify-label">是否一致</span>
+            <span v-if="!verify.contract" style="color:var(--text3);font-size:12px;">—</span>
+            <span v-else :class="(items[0]?.incoterm === verify.contract) ? 'tag-ok tag' : 'tag-err tag'">
+              {{ (items[0]?.incoterm === verify.contract) ? '一致' : '不一致！' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 汇总统计 -->
+    <div class="section" v-if="items.length">
+      <div class="section-title"><div class="dot"></div>申报汇总</div>
+      <div class="summary-bar">
+        <div class="summary-stat">
+          <div class="num">{{ items.length }}</div>
+          <div class="lbl">商品项数</div>
+        </div>
+        <div class="summary-stat">
+          <div class="num">{{ sumQty }}</div>
+          <div class="lbl">总数量</div>
+        </div>
+        <div class="summary-stat">
+          <div class="num">{{ sumTotal }}</div>
+          <div class="lbl">总金额</div>
+        </div>
+        <div class="summary-stat">
+          <div class="num" style="color:var(--yellow)">{{ estimatedTax }}</div>
+          <div class="lbl">预估税额（综合税率6%）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 申报文本导出预览 -->
+    <div class="section" v-if="items.length">
+      <div class="section-title"><div class="dot"></div>海关申报文本预览</div>
+      <div class="export-preview">{{ exportPreview }}</div>
+    </div>
+
+    <div class="empty" v-if="!items.length">
+      在上方录入商品信息，点击"添加商品"开始
+    </div>
+  </div>
+
+  <div class="toast" v-if="toast.msg" :class="'toast-'+toast.type">{{ toast.msg }}</div>
+</div>
+
+<script>
+const { createApp } = Vue;
+
+// 行业简称 → 标准品名映射表
+const NAME_MAP = {
+  '电壶': '电热壶', '电水壶': '电热壶', '热水壶': '电热壶',
+  '塑花': '塑料花束', '假花': '塑料花束', '人造花': '塑料花束',
+  '五金件': '不锈钢螺钉', '螺丝': '不锈钢螺钉', '螺钉': '不锈钢螺钉',
+  '铰链': '钢铁制铰链', '合页': '钢铁制铰链',
+  '灯泡': '白炽灯泡', '灯管': '荧光灯管',
+  '手机壳': '塑料保护套', '保护壳': '塑料保护套',
+  '数据线': 'USB数据线', '充电线': 'USB数据线',
+  '耳机': '有线耳机', '蓝牙耳机': '无线耳机',
+  '杯子': '玻璃杯', '水杯': '玻璃杯', '保温杯': '不锈钢真空保温杯',
+  '键盘': '计算机键盘', '鼠标': '计算机鼠标',
+  '背包': '尼龙双肩包', '书包': '尼龙双肩包',
+};
+
+// HS编码前缀补全表（后4位 → 完整10位）
+const HS_MAP = {
+  '8516': '8516100000', '6702': '6702100000', '7318': '7318159000',
+  '8539': '8539219000', '8541': '8541401000', '3926': '3926909090',
+  '8544': '8544421900', '8518': '8518300000', '7013': '7013370000',
+  '9405': '9405429000', '6110': '6110300000', '8471': '8471607200',
+  '8473': '8473300000', '4202': '4202129000', '6307': '6307900000',
+};
+
+createApp({
+  data() {
+    return {
+      form: this.emptyForm(),
+      items: [],
+      verify: { invoice: null, packing: null, contract: '' },
+      toast: { msg: '', type: '' },
+      unitList: ['个','只','件','套','台','千克','吨','米','平方米','升','箱','打','双','条','卷','桶','包','袋'],
+      originList: [
+        { code:'CN', label:'中国' },{ code:'US', label:'美国' },{ code:'JP', label:'日本' },
+        { code:'KR', label:'韩国' },{ code:'DE', label:'德国' },{ code:'VN', label:'越南' },
+        { code:'TW', label:'中国台湾' },{ code:'TH', label:'泰国' },{ code:'MY', label:'马来西亚' },
+      ],
+      currencyList: [
+        { code:'USD', num:'502', label:'美元' },{ code:'EUR', num:'300', label:'欧元' },
+        { code:'JPY', num:'116', label:'日元' },{ code:'CNY', num:'142', label:'人民币' },
+        { code:'GBP', num:'126', label:'英镑' },{ code:'HKD', num:'344', label:'港币' },
+      ],
+      incotermList: [
+        { code:'FOB', label:'离岸价' },{ code:'CIF', label:'到岸价' },
+        { code:'CFR', label:'成本加运费' },{ code:'EXW', label:'工厂交货' },
+        { code:'DDP', label:'完税后交货' },
+      ],
+      transportList: [
+        { code:'2', label:'海运' },{ code:'4', label:'空运' },
+        { code:'5', label:'铁路' },{ code:'9', label:'其他' },
+      ],
+    };
+  },
+  computed: {
+    sumTotal() { return this.items.reduce((s,it) => s + (Number(it.total)||0), 0).toFixed(2); },
+    sumQty() { return this.items.reduce((s,it) => s + (Number(it.qty)||0), 0); },
+    estimatedTax() { return (this.sumTotal * 0.06).toFixed(2); },
+    invoiceDiff() {
+      if (this.verify.invoice == null) return 0;
+      return this.sumTotal - this.verify.invoice;
+    },
+    packingDiff() {
+      if (this.verify.packing == null) return 0;
+      return this.sumQty - this.verify.packing;
+    },
+    exportPreview() {
+      return this.items.map((it,i) => {
+        const seq = String(i+1).padStart(2,'0');
+        const hs = (it.hsFull||'').padEnd(10,'0');
+        const name = (it.resolved||it.name).padEnd(20,'　');
+        const qty = String(it.qty||0).padStart(8,' ');
+        const price = String(it.price||0).padStart(12,' ');
+        const total = String(it.total||0).padStart(12,' ');
+        return `${seq}|${hs}|${name}|${it.spec||''}|${qty}${it.unit||''}|${it.origin||''}|${it.currency||''}|${it.incoterm||''}|${price}|${total}`;
+      }).join('\n');
+    },
+  },
+  methods: {
+    emptyForm() {
+      return {
+        name:'', spec:'', qty:null, unit:'', hsInput:'', hsFull:'',
+        origin:'', currency:'', incoterm:'', transport:'',
+        price:null, total:0, resolved:'',
+      };
+    },
+    autoResolve() {
+      const n = this.form.name.trim();
+      this.form.resolved = NAME_MAP[n] || '';
+    },
+    autoFillHS() {
+      const v = this.form.hsInput.trim();
+      if (v.length >= 10) { this.form.hsFull = v; return; }
+      if (v.length >= 4) {
+        const prefix = v.slice(0,4);
+        this.form.hsFull = HS_MAP[prefix] || v.padEnd(10,'0');
+      } else {
+        this.form.hsFull = '';
+      }
+    },
+    calcTotal() {
+      this.form.total = (this.form.qty && this.form.price)
+        ? (this.form.qty * this.form.price).toFixed(2) : 0;
+    },
+    originLabel(code) {
+      const o = this.originList.find(x => x.code === code);
+      return o ? o.label : code || '—';
+    },
+    addItem() {
+      this.items.push({ ...this.form });
+      this.form = this.emptyForm();
+      this.toastMsg('已添加', 'ok');
+    },
+    removeItem(i) { this.items.splice(i,1); },
+    exportText() {
+      const header = '序号|HS编码|品名|规格|数量|原产地|币制|成交方式|单价|总价\n' + '-'.repeat(80);
+      const text = header + '\n' + this.exportPreview;
+      this.download('申报文本.txt', text, 'text/plain');
+      this.toastMsg('申报文本已导出', 'ok');
+    },
+    exportJSON() {
+      this.download('报关数据.json', JSON.stringify(this.items,null,2), 'application/json');
+      this.toastMsg('JSON已导出', 'ok');
+    },
+    download(name, content, type) {
+      const blob = new Blob([content], {type});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    },
+    toastMsg(msg, type) {
+      this.toast = {msg, type};
+      setTimeout(() => { this.toast = {msg:'',type:''}; }, 2500);
+    },
+  },
+}).mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电销数据分析专家</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>电销数据分析专家</h1>
+            <p class="subtitle">基于大模型的智能数据分析系统</p>
+            <button class="btn btn-research" id="btnOpenResearch">商品调研</button>
+        </header>
+
+        <!-- 商品调研弹窗 -->
+        <div class="modal-overlay" id="researchModal" style="display:none;">
+            <div class="modal">
+                <div class="modal-header">
+                    <h2>商品市场调研</h2>
+                    <button class="modal-close" id="btnCloseResearch">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="research-input-group">
+                        <label>品类名称</label>
+                        <input type="text" id="researchText" placeholder="例：蓝牙耳机、瑜伽垫、宠物用品">
+                    </div>
+                    <div class="research-input-group">
+                        <label>或上传商品图片</label>
+                        <div class="research-upload" id="researchUploadArea">
+                            <span>📁 点击或拖拽上传商品图片</span>
+                            <input type="file" id="researchImageInput" accept="image/*" hidden>
+                        </div>
+                        <div class="research-preview" id="researchPreview" style="display:none;">
+                            <img id="researchPreviewImg" src="" alt="预览">
+                            <button class="btn-remove" id="btnRemoveImage">&times;</button>
+                        </div>
+                    </div>
+                    <button class="btn btn-start-research" id="btnStartResearch">开始调研</button>
+
+                    <!-- 调研进度 -->
+                    <div class="research-progress" id="researchProgress" style="display:none;">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar" id="researchProgressBar" style="width:0%">0%</div>
+                        </div>
+                        <div class="progress-time">
+                            <span>已用时间: <strong id="researchElapsed">0秒</strong></span>
+                            <span>预计剩余: <strong id="researchRemaining">计算中...</strong></span>
+                        </div>
+                        <p class="progress-message" id="researchMessage"></p>
+                    </div>
+
+                    <!-- 调研结果 -->
+                    <div class="research-result" id="researchResult" style="display:none;">
+                        <pre class="report-text" id="researchReportText"></pre>
+                        <div class="export-buttons" style="margin-top:16px;">
+                            <button class="btn btn-txt" id="btnResearchTxt">下载 TXT</button>
+                            <button class="btn btn-pdf" id="btnResearchPdf">下载 PDF</button>
+                            <button class="btn btn-ppt" id="btnResearchPpt">下载 PPT</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 文件上传区域 -->
+        <section class="upload-section" id="uploadSection">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <p class="upload-text">拖拽文件到此处，或点击选择文件</p>
+                <p class="upload-hint">支持格式：CSV / Excel / PDF / TXT</p>
+                <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.pdf,.txt" hidden>
+            </div>
+        </section>
+
+        <!-- 进度区域 -->
+        <section class="progress-section" id="progressSection" style="display:none;">
+            <h2>分析进度</h2>
+            <div class="progress-bar-wrapper">
+                <div class="progress-bar" id="progressBar" style="width:0%">0%</div>
+            </div>
+            <div class="progress-steps">
+                <div class="step" id="step1"><span class="step-icon">○</span> 文件解析</div>
+                <div class="step" id="step2"><span class="step-icon">○</span> 数据统计</div>
+                <div class="step" id="step3"><span class="step-icon">○</span> AI 分析</div>
+                <div class="step" id="step4"><span class="step-icon">○</span> 图表生成</div>
+                <div class="step" id="step5"><span class="step-icon">○</span> 报告生成</div>
+            </div>
+            <div class="progress-time">
+                <span>已用时间: <strong id="elapsedTime">0秒</strong></span>
+                <span>预计剩余: <strong id="remainingTime">计算中...</strong></span>
+            </div>
+            <p class="progress-message" id="progressMessage"></p>
+        </section>
+
+        <!-- 结果区域 -->
+        <section class="result-section" id="resultSection" style="display:none;">
+            <h2>分析结果</h2>
+
+            <!-- Tab 切换 -->
+            <div class="tabs">
+                <button class="tab active" data-tab="report">文本报告</button>
+                <button class="tab" data-tab="charts">图表预览</button>
+            </div>
+
+            <!-- 文本报告 -->
+            <div class="tab-content active" id="tab-report">
+                <pre class="report-text" id="reportText"></pre>
+            </div>
+
+            <!-- 图表预览 -->
+            <div class="tab-content" id="tab-charts">
+                <div class="charts-grid" id="chartsGrid"></div>
+            </div>
+        </section>
+
+        <!-- 导出区域 -->
+        <section class="export-section" id="exportSection" style="display:none;">
+            <h2>导出下载</h2>
+            <div class="export-buttons">
+                <button class="btn btn-txt" id="btnTxt">下载 TXT</button>
+                <button class="btn btn-pdf" id="btnPdf">下载 PDF</button>
+                <button class="btn btn-ppt" id="btnPpt">下载 PPT</button>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# ==================== 环境变量和密钥 ====================
+env.sh
+*.env
+.env.*
+
+# ==================== Python ====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+
+# ==================== Node.js ====================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ==================== IDE ====================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ==================== 系统文件 ====================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==================== 项目特定 ====================
+# 上传文件
+uploads/
+**/uploads/
+
+# 导出文件
+exports/
+**/exports/
+
+# 输出文件
+outputs/
+**/outputs/
+
+# 数据库文件
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+**/chroma_data/
+
+# 测试数据
+test_data/
+**/test_data/
+
+# 简历测试文件
+*.txt
+*.md
+!README.md
+!EXPLAINED.md
+!QUICKSTART.md
+!design.md
+!**/code/*.md
